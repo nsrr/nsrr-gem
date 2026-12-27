@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "digest/md5"
+require "uri"
 require "nsrr/helpers/color"
 require "nsrr/helpers/constants"
 require "nsrr/helpers/download_request"
@@ -57,7 +58,11 @@ module Nsrr
       def force_download(path, token, method)
         download_folder = ::File.join(Dir.pwd, path.to_s, @file_name.to_s)
         auth_section = (token.to_s == "" ? "" : "/a/#{token}")
-        download_url = "#{Nsrr::WEBSITE}/datasets/#{@dataset_slug}/files#{auth_section}/m/nsrr-gem-v#{Nsrr::VERSION::STRING.gsub(".", "-")}/#{@full_path.to_s}"
+        # Encode each path component separately, keeping slashes and using %20 for spaces.
+        encoded_path = @full_path.to_s.split("/", -1).map do |part|
+          URI.encode_www_form_component(part).gsub("+", "%20")
+        end.join("/")
+        download_url = "#{Nsrr::WEBSITE}/datasets/#{@dataset_slug}/files#{auth_section}/m/nsrr-gem-v#{Nsrr::VERSION::STRING.gsub(".", "-")}/#{encoded_path}"
         download_request = Nsrr::Helpers::DownloadRequest.new(download_url, download_folder)
         download_request.get
         download_success = false
